@@ -1,0 +1,64 @@
+# Baut Orbit-Setup.exe auf einem Windows-Rechner von GitHub und legt sie als Release ab.
+# Quelle: Orbit.zip im Hauptordner (dieselbe Datei, die die Website zum Download anbietet).
+name: Orbit-App bauen
+
+on:
+  push:
+    branches: [main]
+    paths: ['Orbit.zip', 'app-exe/**', '.github/workflows/orbit-exe.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  ORBIT_VER: '3.6.1'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Orbit.zip auspacken
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build | Out-Null
+          Expand-Archive -Path Orbit.zip -DestinationPath build -Force
+          Get-ChildItem build\Orbit | Format-Table Name, Length
+
+      - name: Orbit.exe bauen
+        shell: pwsh
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /target:winexe /optimize+ /platform:anycpu /win32icon:build\Orbit\Orbit.ico /reference:System.Windows.Forms.dll /out:build\Orbit.exe app-exe\OrbitLauncher.cs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-Item build\Orbit.exe | Format-Table Name, Length
+
+      - name: Orbit-Setup.exe bauen
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DAppVer=$env:ORBIT_VER" app-exe\Orbit.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-Item out\Orbit-Setup.exe | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Orbit-Setup
+          path: out/Orbit-Setup.exe
+
+      - name: Als Release ablegen
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v$env:ORBIT_VER"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag out/Orbit-Setup.exe --clobber
+          } else {
+            gh release create $tag out/Orbit-Setup.exe --title "Orbit $env:ORBIT_VER" --notes "Orbit-Setup.exe herunterladen, doppelklicken, fertig. Installiert Orbit fuer deinen Windows-Benutzer, ohne Administratorrechte. Windows zeigt beim ersten Start eventuell 'Der Computer wurde durch Windows geschuetzt': Weitere Informationen > Trotzdem ausfuehren."
+          }
+          if ($LASTEXITCODE -ne 0) { exit 1 }
