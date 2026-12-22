@@ -61,24 +61,25 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\Orbit";
 Filename: "{app}\Orbit.exe"; Description: "{cm:LaunchProgram,Orbit}"; Flags: nowait postinstall
 
 [UninstallRun]
-Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command ""{code:StopCmd}"""; Flags: runhidden waituntilterminated; RunOnceId: "StopOrbit"
+Filename: "{sysnative}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command ""{code:StopCmd}"""; Flags: runhidden waituntilterminated; RunOnceId: "StopOrbit"
 
 [UninstallDelete]
 ; Autostart-Verknuepfung von Orbit (zeigt sonst ins Leere)
 Type: files; Name: "{userstartup}\Orbit.lnk"
 
 [Code]
-{ Laufenden Orbit-Server (PowerShell auf Port 8888) beenden, damit die neue Version startet. Andere Programme auf dem Port bleiben unberuehrt. }
+{ Laufenden Orbit-Server (PowerShell mit Orbit.ps1, notfalls der auf Port 8888) beenden, damit die neue Version startet. Andere Programme auf dem Port bleiben unberuehrt. }
 function StopCmd(Param: String): String;
 begin
-  Result := 'try { Get-NetTCPConnection -LocalPort 8888 -State Listen -ErrorAction Stop | ForEach-Object { $p = Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue; if ($p -and $p.ProcessName -like ''powershell*'') { Stop-Process -Id $p.Id -Force } } } catch {}';
+  Result := 'Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq ''powershell.exe'' -and $_.ProcessId -ne $PID -and $_.CommandLine -like ''*-File*Orbit.ps1*'' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; ' +
+            'try { Get-NetTCPConnection -LocalPort 8888 -State Listen -ErrorAction Stop | ForEach-Object { $p = Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue; if ($p -and $p.ProcessName -like ''powershell*'') { Stop-Process -Id $p.Id -Force } } } catch {}';
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   R: Integer;
 begin
-  Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "' + StopCmd('') + '"', '', SW_HIDE, ewWaitUntilTerminated, R);
+  Exec(ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'), '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "' + StopCmd('') + '"', '', SW_HIDE, ewWaitUntilTerminated, R);
   Sleep(400);
   Result := '';
 end;

@@ -88,13 +88,23 @@ jobs:
             "twitch: $($tw | ConvertTo-Json -Compress)"
             Check ($tw.ok -eq $false -and $tw.code -ge 400) 'Twitch-Route erreicht id.twitch.tv (falsche ID wird abgelehnt)'
           }
+          if ($up) {
+            $pid1 = (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*-File*Orbit.ps1*' -and $_.Name -eq 'powershell.exe' }).ProcessId
+            $p2 = Start-Process out\Orbit-Setup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru; [void]$p2.WaitForExit(180000)
+            Check ($p2.ExitCode -eq 0) 'Zweite Installation (Update) ueber laufendes Orbit'
+            $up2 = $false; for ($i = 0; $i -lt 30 -and -not $up2; $i++) { Start-Sleep 1; $up2 = Ping }
+            $pid2 = (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*-File*Orbit.ps1*' -and $_.Name -eq 'powershell.exe' }).ProcessId
+            "Server vorher: $pid1  nachher: $pid2"
+            Check ($up2 -and $pid1 -and $pid2 -and -not (@($pid2) | Where-Object { @($pid1) -contains $_ })) 'Update beendet den alten Server und startet den neuen'
+          }
           $un = Join-Path $app 'unins000.exe'
           Check (Test-Path $un) 'Deinstallationsprogramm vorhanden'
           if (Test-Path $un) {
             $q = Start-Process $un -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru; [void]$q.WaitForExit(120000)
-            Start-Sleep 3
+            for ($i = 0; $i -lt 30 -and (Test-Path (Join-Path $app 'Orbit.exe')); $i++) { Start-Sleep 1 }
             Check (-not (Test-Path (Join-Path $app 'Orbit.exe'))) 'Deinstallation entfernt Orbit.exe'
             Check (-not (Ping)) 'Deinstallation beendet den Orbit-Server'
+            Check (@(Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -eq 'Orbit' }).Count -eq 0) 'Eintrag unter Einstellungen > Apps entfernt'
           }
           if ($fail.Count) { "`n$($fail.Count) Fehler"; exit 1 } else { "`nAlle Pruefungen bestanden" }
 
