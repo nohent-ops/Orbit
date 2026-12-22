@@ -17,6 +17,7 @@ env:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -54,7 +55,9 @@ jobs:
         run: |
           $fail = @()
           function Check($ok, $msg) { if ($ok) { "OK    $msg" } else { "FEHLER $msg"; $script:fail += $msg } }
-          $p = Start-Process out\Orbit-Setup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=desktopicon' -PassThru -Wait
+          # kein -Wait: das wartet auch auf den von Setup gestarteten Orbit-Server und kehrt nie zurueck
+          $p = Start-Process out\Orbit-Setup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=desktopicon' -PassThru
+          if (-not $p.WaitForExit(180000)) { Check $false 'Setup nach 3 Minuten nicht fertig'; exit 1 }
           Check ($p.ExitCode -eq 0) "Setup beendet mit Code $($p.ExitCode)"
           $app = Join-Path $env:LOCALAPPDATA 'Programs\Orbit'
           foreach ($f in 'Orbit.exe', 'Orbit.ps1', 'spotify-clean.html', 'orbit-player.html', 'Orbit.ico', 'Orbit.bat', 'LIESMICH.txt') { Check (Test-Path (Join-Path $app $f)) "installiert: $f" }
@@ -88,7 +91,7 @@ jobs:
           $un = Join-Path $app 'unins000.exe'
           Check (Test-Path $un) 'Deinstallationsprogramm vorhanden'
           if (Test-Path $un) {
-            Start-Process $un -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+            $q = Start-Process $un -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru; [void]$q.WaitForExit(120000)
             Start-Sleep 3
             Check (-not (Test-Path (Join-Path $app 'Orbit.exe'))) 'Deinstallation entfernt Orbit.exe'
             Check (-not (Ping)) 'Deinstallation beendet den Orbit-Server'
