@@ -49,6 +49,52 @@ jobs:
           name: Orbit-Setup
           path: out/Orbit-Setup.exe
 
+      - name: Auf Windows installieren und testen
+        shell: pwsh
+        run: |
+          $fail = @()
+          function Check($ok, $msg) { if ($ok) { "OK    $msg" } else { "FEHLER $msg"; $script:fail += $msg } }
+          $p = Start-Process out\Orbit-Setup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=desktopicon' -PassThru -Wait
+          Check ($p.ExitCode -eq 0) "Setup beendet mit Code $($p.ExitCode)"
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\Orbit'
+          foreach ($f in 'Orbit.exe', 'Orbit.ps1', 'spotify-clean.html', 'orbit-player.html', 'Orbit.ico', 'Orbit.bat', 'LIESMICH.txt') { Check (Test-Path (Join-Path $app $f)) "installiert: $f" }
+          Check (-not (Test-Path (Join-Path $app 'Orbit-Setup.ps1'))) 'alter PowerShell-Installer nicht mitkopiert'
+          Check (Test-Path (Join-Path ([Environment]::GetFolderPath('Programs')) 'Orbit.lnk')) 'Startmenue-Verknuepfung'
+          Check (Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Orbit.lnk')) 'Desktop-Verknuepfung'
+          $u = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -eq 'Orbit' }
+          Check (@($u).Count -eq 1) "genau ein Eintrag unter Einstellungen > Apps ($(@($u).Count))"
+          $H = @{ 'X-Orbit' = '1' }
+          function Ping { try { (Invoke-WebRequest http://127.0.0.1:8888/api/ping -Headers $H -UseBasicParsing -TimeoutSec 3).Content -match '"orbit":true' } catch { $false } }
+          $up = $false; for ($i = 0; $i -lt 15 -and -not $up; $i++) { Start-Sleep 1; $up = Ping }
+          if (-not $up) { "Orbit lief nach dem Setup noch nicht, starte Orbit.exe"; Start-Process (Join-Path $app 'Orbit.exe'); for ($i = 0; $i -lt 30 -and -not $up; $i++) { Start-Sleep 1; $up = Ping } }
+          Check $up 'Orbit.exe startet den Orbit-Server (api/ping)'
+          if ($up) {
+            $pg = Invoke-WebRequest http://127.0.0.1:8888/spotify-clean.html -UseBasicParsing
+            Check ($pg.StatusCode -eq 200 -and $pg.Content -match 'Orbit 3\.6\.1') 'Orbit-Seite wird ausgeliefert (3.6.1)'
+            $pl = Invoke-WebRequest http://127.0.0.1:8888/orbit-player.html -UseBasicParsing
+            Check ($pl.StatusCode -eq 200 -and $pl.Content -match 'youtube-nocookie') 'Bild-im-Bild-Player wird ausgeliefert'
+            $n = Invoke-RestMethod 'http://127.0.0.1:8888/api/steam/news?appid=570' -TimeoutSec 20
+            "news: ok=$($n.ok) items=$(@($n.items).Count) erste=$(@($n.items)[0].t)"
+            Check ($n.ok -and @($n.items).Count -gt 0) 'Steam-Neuigkeiten (api/steam/news) liefern Meldungen'
+            $t = Invoke-RestMethod http://127.0.0.1:8888/api/steam/playtime -TimeoutSec 20
+            "playtime: $($t | ConvertTo-Json -Compress)"
+            Check ($t.ok -eq $false -and $t.err -eq 'nosteam') 'Steam-Spielzeit meldet ohne Steam sauber "nosteam"'
+            try { Invoke-WebRequest http://127.0.0.1:8888/api/twitch/device -Method Post -Body '{"client_id":"abcdefghij0123456789"}' -UseBasicParsing | Out-Null; $code = 200 } catch { $code = [int]$_.Exception.Response.StatusCode }
+            Check ($code -eq 403) "Twitch-Route ohne X-Orbit abgewiesen ($code)"
+            $tw = Invoke-RestMethod http://127.0.0.1:8888/api/twitch/device -Method Post -Headers $H -ContentType 'application/json' -Body '{"client_id":"abcdefghij0123456789"}' -TimeoutSec 20
+            "twitch: $($tw | ConvertTo-Json -Compress)"
+            Check ($tw.ok -eq $false -and $tw.code -ge 400) 'Twitch-Route erreicht id.twitch.tv (falsche ID wird abgelehnt)'
+          }
+          $un = Join-Path $app 'unins000.exe'
+          Check (Test-Path $un) 'Deinstallationsprogramm vorhanden'
+          if (Test-Path $un) {
+            Start-Process $un -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+            Start-Sleep 3
+            Check (-not (Test-Path (Join-Path $app 'Orbit.exe'))) 'Deinstallation entfernt Orbit.exe'
+            Check (-not (Ping)) 'Deinstallation beendet den Orbit-Server'
+          }
+          if ($fail.Count) { "`n$($fail.Count) Fehler"; exit 1 } else { "`nAlle Pruefungen bestanden" }
+
       - name: Als Release ablegen
         shell: pwsh
         env:
