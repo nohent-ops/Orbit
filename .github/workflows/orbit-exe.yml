@@ -121,7 +121,7 @@ jobs:
               $r3 = Upd @{ url = $u361; sha = $dg; ver = '3.6.1' }
               Check ($r3.ok) 'Update gestartet'
               $seen = @(); $down = $false; $back = $false
-              for ($i = 0; $i -lt 180 -and -not $back; $i++) { Start-Sleep 1; $s = St; if ($seen[-1] -ne $s) { $seen += $s }; if ($s -eq '__down') { $down = $true } elseif ($down) { $back = $true } }
+              for ($i = 0; $i -lt 180 -and -not $back; $i++) { Start-Sleep 1; $s = St; if ($seen[-1] -ne $s) { $seen += $s }; if ($s -eq '__down' -and -not (Ping)) { $down = $true } elseif ($down -and (Ping)) { $back = $true } }   # v3.6.1 kennt api/update/status noch nicht, deshalb zaehlt api/ping
               "Ablauf: $($seen -join ' > ')"
               Check ($down -and $back) 'Server geht fuer das Update aus und kommt wieder'
               Start-Sleep 2
