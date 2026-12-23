@@ -10,8 +10,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Orbit")]
 [assembly: AssemblyProduct("Orbit")]
 [assembly: AssemblyDescription("Orbit - Gaming-Zentrale fuer Windows")]
-[assembly: AssemblyVersion("3.6.1.0")]
-[assembly: AssemblyFileVersion("3.6.1.0")]
+[assembly: AssemblyVersion("3.7.0.0")]
+[assembly: AssemblyFileVersion("3.7.0.0")]
 
 static class OrbitLauncher
 {

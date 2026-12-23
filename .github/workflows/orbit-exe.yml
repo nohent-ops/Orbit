@@ -5,14 +5,14 @@ name: Orbit-App bauen
 on:
   push:
     branches: [main]
-    paths: ['Orbit.zip', 'app-exe/**', '.github/workflows/orbit-exe.yml']
+    paths: ['Orbit.zip', 'app-exe/**', 'release-notes/**', '.github/workflows/orbit-exe.yml']
   workflow_dispatch:
 
 permissions:
   contents: write
 
 env:
-  ORBIT_VER: '3.6.1'
+  ORBIT_VER: '3.7'
 
 jobs:
   build:
@@ -52,6 +52,8 @@ jobs:
 
       - name: Auf Windows installieren und testen
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $fail = @()
           function Check($ok, $msg) { if ($ok) { "OK    $msg" } else { "FEHLER $msg"; $script:fail += $msg } }
@@ -97,6 +99,37 @@ jobs:
             "Server vorher: $pid1  nachher: $pid2"
             Check ($up2 -and $pid1 -and $pid2 -and -not (@($pid2) | Where-Object { @($pid1) -contains $_ })) 'Update beendet den alten Server und startet den neuen'
           }
+          if ($up) {
+            # Updates (ab 3.7): Route api/update/info, Ablehnung falscher Eingaben, falsche Pruefsumme, dann ein echtes Update ueber die Route.
+            # Als Ziel dient die vorige Veroeffentlichung v3.6.1, so laeuft der ganze Weg: Download von GitHub, Pruefsumme, Setup, Server-Neustart.
+            $inf = Invoke-RestMethod http://127.0.0.1:8888/api/update/info -TimeoutSec 10
+            Check ($inf.installed -eq $true) 'api/update/info meldet: installiert'
+            function Upd($b) { try { Invoke-RestMethod http://127.0.0.1:8888/api/update -Method Post -Headers $H -ContentType 'application/json' -Body ($b | ConvertTo-Json -Compress) -TimeoutSec 10 } catch { $null } }
+            function St { try { (Invoke-RestMethod http://127.0.0.1:8888/api/update/status -TimeoutSec 3).s } catch { '__down' } }
+            $r1 = Upd @{ url = 'https://evil.example/Orbit-Setup.exe'; sha = ('a' * 64); ver = '9.9' }
+            Check ($r1 -and $r1.ok -eq $false) 'api/update lehnt fremde Adresse ab'
+            try { Invoke-WebRequest http://127.0.0.1:8888/api/update -Method Post -Body '{}' -UseBasicParsing | Out-Null; $code = 200 } catch { $code = [int]$_.Exception.Response.StatusCode }
+            Check ($code -eq 403) "api/update ohne X-Orbit abgewiesen ($code)"
+            $dg = (gh api repos/${{ github.repository }}/releases/tags/v3.6.1 --jq '.assets[] | select(.name == "Orbit-Setup.exe") | .digest') -replace '^sha256:', ''
+            "Pruefsumme v3.6.1: $dg"
+            $u361 = 'https://github.com/nohent-ops/Orbit/releases/download/v3.6.1/Orbit-Setup.exe'
+            $r2 = Upd @{ url = $u361; sha = ('0' * 64); ver = '3.6.1' }
+            $s = ''; for ($i = 0; $i -lt 60 -and $s -notlike 'err*'; $i++) { Start-Sleep 1; $s = St }
+            Check ($r2.ok -and $s -eq 'err:hash') "Falsche Pruefsumme: nichts installiert ($s)"
+            Check (Ping) 'Server laeuft nach abgelehntem Update weiter'
+            if ($dg -match '^[a-f0-9]{64}$') {
+              $r3 = Upd @{ url = $u361; sha = $dg; ver = '3.6.1' }
+              Check ($r3.ok) 'Update gestartet'
+              $seen = @(); $down = $false; $back = $false
+              for ($i = 0; $i -lt 180 -and -not $back; $i++) { Start-Sleep 1; $s = St; if ($seen[-1] -ne $s) { $seen += $s }; if ($s -eq '__down') { $down = $true } elseif ($down) { $back = $true } }
+              "Ablauf: $($seen -join ' > ')"
+              Check ($down -and $back) 'Server geht fuer das Update aus und kommt wieder'
+              Start-Sleep 2
+              $pg2 = try { (Invoke-WebRequest http://127.0.0.1:8888/spotify-clean.html -UseBasicParsing).Content } catch { '' }
+              Check ($pg2 -match 'Orbit 3\.6\.1' -and $pg2 -notmatch "ORBIT_APP = '3\.7'") 'Nach dem Update laeuft die heruntergeladene Version (3.6.1)'
+              Check (-not (Get-ChildItem $env:TEMP -Filter 'Orbit-Setup-*.exe' | Where-Object { $_.Length -lt 100000 })) 'Keine halbe Setup-Datei liegen geblieben'
+            } else { Check $false 'Pruefsumme von GitHub fuer v3.6.1 nicht gefunden' }
+          }
           $un = Join-Path $app 'unins000.exe'
           Check (Test-Path $un) 'Deinstallationsprogramm vorhanden'
           if (Test-Path $un) {
@@ -115,9 +148,13 @@ jobs:
         run: |
           $tag = "v$env:ORBIT_VER"
           gh release view $tag *> $null
-          if ($LASTEXITCODE -eq 0) {
+          $exists = ($LASTEXITCODE -eq 0)
+          $nf = "release-notes/$tag.md"
+          if (-not (Test-Path $nf)) { Set-Content -Path $nf -Value "Orbit $env:ORBIT_VER" -Encoding utf8 }
+          if ($exists) {
             gh release upload $tag out/Orbit-Setup.exe --clobber
+            gh release edit $tag --notes-file $nf
           } else {
-            gh release create $tag out/Orbit-Setup.exe --title "Orbit $env:ORBIT_VER" --notes "Orbit-Setup.exe herunterladen, doppelklicken, fertig. Installiert Orbit fuer deinen Windows-Benutzer, ohne Administratorrechte. Windows zeigt beim ersten Start eventuell 'Der Computer wurde durch Windows geschuetzt': Weitere Informationen > Trotzdem ausfuehren."
+            gh release create $tag out/Orbit-Setup.exe --title "Orbit $env:ORBIT_VER" --notes-file $nf --latest
           }
           if ($LASTEXITCODE -ne 0) { exit 1 }
