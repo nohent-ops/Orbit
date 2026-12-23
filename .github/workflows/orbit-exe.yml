@@ -75,7 +75,7 @@ jobs:
           Check $up 'Orbit.exe startet den Orbit-Server (api/ping)'
           if ($up) {
             $pg = Invoke-WebRequest http://127.0.0.1:8888/spotify-clean.html -UseBasicParsing
-            Check ($pg.StatusCode -eq 200 -and $pg.Content -match 'Orbit 3\.6\.1') 'Orbit-Seite wird ausgeliefert (3.6.1)'
+            Check ($pg.StatusCode -eq 200 -and $pg.Content -match "ORBIT_APP = '$env:ORBIT_VER'") "Orbit-Seite wird ausgeliefert ($env:ORBIT_VER)"
             $pl = Invoke-WebRequest http://127.0.0.1:8888/orbit-player.html -UseBasicParsing
             Check ($pl.StatusCode -eq 200 -and $pl.Content -match 'youtube-nocookie') 'Bild-im-Bild-Player wird ausgeliefert'
             $n = Invoke-RestMethod 'http://127.0.0.1:8888/api/steam/news?appid=570' -TimeoutSec 20
@@ -115,7 +115,7 @@ jobs:
             $u361 = 'https://github.com/nohent-ops/Orbit/releases/download/v3.6.1/Orbit-Setup.exe'
             $r2 = Upd @{ url = $u361; sha = ('0' * 64); ver = '3.6.1' }
             $s = ''; for ($i = 0; $i -lt 60 -and $s -notlike 'err*'; $i++) { Start-Sleep 1; $s = St }
-            Check ($r2.ok -and $s -eq 'err:hash') "Falsche Pruefsumme: nichts installiert ($s)"
+            Check ($r2.ok -and $s -eq "err:hash") "Falsche Pruefsumme: nichts installiert ($s)"
             Check (Ping) 'Server laeuft nach abgelehntem Update weiter'
             if ($dg -match '^[a-f0-9]{64}$') {
               $r3 = Upd @{ url = $u361; sha = $dg; ver = '3.6.1' }
