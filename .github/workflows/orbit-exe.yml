@@ -120,10 +120,15 @@ jobs:
             if ($dg -match '^[a-f0-9]{64}$') {
               $r3 = Upd @{ url = $u361; sha = $dg; ver = '3.6.1' }
               Check ($r3.ok) 'Update gestartet'
-              $seen = @(); $down = $false; $back = $false
-              for ($i = 0; $i -lt 180 -and -not $back; $i++) { Start-Sleep 1; $s = St; if ($seen[-1] -ne $s) { $seen += $s }; if ($s -eq '__down' -and -not (Ping)) { $down = $true } elseif ($down -and (Ping)) { $back = $true } }   # v3.6.1 kennt api/update/status noch nicht, deshalb zaehlt api/ping
-              "Ablauf: $($seen -join ' > ')"
-              Check ($down -and $back) 'Server geht fuer das Update aus und kommt wieder'
+              $pidA = (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*-File*Orbit.ps1*' -and $_.Name -eq 'powershell.exe' }).ProcessId
+              $seen = @(); $back = $false
+              for ($i = 0; $i -lt 180 -and -not $back; $i++) {
+                Start-Sleep 1; $s = St; if ($seen[-1] -ne $s) { $seen += $s }
+                if (Ping) { $c2 = try { (Invoke-WebRequest http://127.0.0.1:8888/spotify-clean.html -UseBasicParsing -TimeoutSec 5).Content } catch { '' }; if ($c2 -and $c2 -notmatch "ORBIT_APP = '$env:ORBIT_VER'") { $back = $true } }
+              }
+              $pidB = (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*-File*Orbit.ps1*' -and $_.Name -eq 'powershell.exe' }).ProcessId
+              "Ablauf: $($seen -join ' > '), Server vorher $pidA, nachher $pidB"
+              Check ($back -and $pidA -and $pidB -and -not (@($pidB) | Where-Object { @($pidA) -contains $_ })) 'Update ersetzt den Server durch den der neuen Version'
               Start-Sleep 2
               $pg2 = try { (Invoke-WebRequest http://127.0.0.1:8888/spotify-clean.html -UseBasicParsing).Content } catch { '' }
               Check ($pg2 -match 'Orbit 3\.6\.1' -and $pg2 -notmatch "ORBIT_APP = '3\.7'") 'Nach dem Update laeuft die heruntergeladene Version (3.6.1)'
