@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 env:
-  ORBIT_VER: '3.7'
+  ORBIT_VER: '3.7.1'
 
 jobs:
   build:

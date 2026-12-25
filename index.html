@@ -50,7 +50,7 @@ body{
 img{display:block;max-width:100%;height:auto}
 a{color:inherit}
 p{margin:0}
-h1,h2,h3{margin:0;font-weight:600;line-height:1.05;text-wrap:balance}
+h1,h2,h3{margin:0;font-weight:500;line-height:1.05;text-wrap:balance}
 ul,ol,dl,dd{margin:0;padding:0}
 ul,ol{list-style:none}
 
@@ -106,10 +106,10 @@ ul,ol{list-style:none}
 }
 .hero h1{
   font-size:clamp(3.1rem,8.4vw,7.6rem);
-  font-weight:600;letter-spacing:-.035em;line-height:.92;
+  font-weight:500;letter-spacing:-.035em;line-height:.92;
 }
 .hero h1 span{display:block}
-.hero h1 .dim{color:#6c6c7c}
+.hero h1 .dim{color:inherit}
 .lead{font-size:clamp(17px,1.5vw,19.5px);line-height:1.55;color:var(--muted);max-width:34em}
 .lead strong{color:var(--text);font-weight:550}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
@@ -152,7 +152,7 @@ ul,ol{list-style:none}
 .sources .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:16px 48px;padding-top:32px;padding-bottom:32px}
 .sources p{font-size:15px;color:var(--faint);line-height:1.4}
 .sources ul{display:flex;flex-wrap:wrap;gap:10px 44px;align-items:baseline}
-.sources li{font-size:clamp(20px,2.2vw,27px);font-weight:600;letter-spacing:-.01em;color:#d6d6de}
+.sources li{font-size:clamp(20px,2.2vw,27px);font-weight:500;letter-spacing:-.01em;color:#d6d6de}
 .sources li.own{color:var(--faint);font-weight:500}
 
 /* ---------- Abschnitts-Typo ---------- */
@@ -361,6 +361,7 @@ footer{border-top:1px solid var(--line);padding:40px 0 48px;font-size:14px;color
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+.ad-band:not(:has(.ad-slot > *)),.ad-aside:not(:has(.ad-slot > *)){display:none}  /* leere Anzeigen-Plätze erst zeigen, wenn Anzeigen-Code drin ist */
 </style>
 </head>
 <body>
@@ -398,7 +399,7 @@ footer{border-top:1px solid var(--line);padding:40px 0 48px;font-size:14px;color
           </a>
           <a class="btn btn-ghost" href="#funktionen">Funktionen ansehen</a>
         </div>
-        <p class="meta"><b>Version 26 „Orbit 3.7“.</b> Für Windows 10 und 11, Setup-Datei, ca. 2,9&nbsp;MB, ohne Administratorrechte. Lieber ohne Installation? <a href="Orbit.zip" download>ZIP-Version</a></p>
+        <p class="meta"><b>Orbit 3.7.1.</b> Für Windows 10 und 11, Setup-Datei, ca. 2,9&nbsp;MB, ohne Administratorrechte. Lieber ohne Installation? <a href="Orbit.zip" download>ZIP-Version</a></p>
       </div>
     </div>
   </div>
@@ -458,7 +459,7 @@ footer{border-top:1px solid var(--line);padding:40px 0 48px;font-size:14px;color
         </ul>
       </div>
       <figure class="shot" style="margin:0">
-        <img src="img/detail.jpg" width="1440" height="900" loading="lazy" alt="Die Spielseite von Cinder Arena in Orbit: großes Artwork als Hintergrund, Cover, Spielzeit, zuletzt gespielt, Größe auf der Platte und die Knöpfe Spielen, Favorit, Eigenes Cover und Hintergrund.">
+        <img src="img/detail.jpg" width="1440" height="900" loading="lazy" alt="Die Spielseite von Neon Drift in Orbit: großes Artwork als Hintergrund, Cover, zuletzt gespielt, Größe auf der Platte, die Knöpfe Spielen, Favorit, Eigenes Cover und Hintergrund, darunter Erfolge, Status und Bewertung sowie Neuigkeiten.">
       </figure>
     </article>
 
@@ -481,7 +482,7 @@ footer{border-top:1px solid var(--line);padding:40px 0 48px;font-size:14px;color
     <div class="pair">
       <article aria-labelledby="f-act">
         <figure class="shot" style="margin:0 0 28px">
-          <img src="img/activity.jpg" width="1440" height="900" loading="lazy" alt="Die Aktivitäts-Ansicht von Orbit mit Zeitraum und Hinweis, dass die Spielzeit mitgezählt wird, sobald ein Spiel läuft.">
+          <img src="img/activity.jpg" width="1440" height="900" loading="lazy" alt="Die Aktivitäts-Ansicht von Orbit: Spielzeit, aktive Tage, längste Serie und meistgespieltes Spiel des Monats, darunter ein Kalender der letzten zwölf Monate, der Wochenwert und die Spielzeit nach Tageszeit.">
         </figure>
         <h3 class="h3" id="f-act">Dein Spieljahr auf einen Blick</h3>
         <p class="body">Ein Spiel-Kalender über zwölf Monate zeigt, wann du spielst und welche Spiele du am meisten spielst.</p>
@@ -523,7 +524,7 @@ footer{border-top:1px solid var(--line);padding:40px 0 48px;font-size:14px;color
         <p class="note">Temperaturen liest Orbit über das kostenlose LibreHardwareMonitor aus.</p>
       </div>
       <figure class="shot" style="margin:0">
-        <img src="img/perf.jpg" width="1440" height="900" loading="lazy" alt="Die Leistungs-Ansicht von Orbit mit CPU-, GPU- und RAM-Auslastung, Feldern für Grafikspeicher, Laufwerke und Temperaturen sowie dem Verbrauch von Orbit selbst.">
+        <img src="img/perf.jpg" width="1440" height="900" loading="lazy" alt="Die Leistungs-Ansicht von Orbit: CPU-, GPU- und RAM-Auslastung mit Verlauf der letzten 30 Sekunden, Grafikspeicher, Laufwerke, Temperaturen und der Verbrauch von Orbit selbst.">
       </figure>
     </article>
   </div>
@@ -627,7 +628,7 @@ footer{border-top:1px solid var(--line);padding:40px 0 48px;font-size:14px;color
       <div><dt>Musik</dt><dd>Ein Spotify-Konto<small>Die Wiedergabesteuerung setzt laut Spotify ein Premium-Konto voraus.</small></dd></div>
       <div><dt>Temperaturen</dt><dd>LibreHardwareMonitor<small>Optional. Ohne es zeigt Orbit alle anderen Leistungswerte.</small></dd></div>
       <div><dt>RGB-Beleuchtung</dt><dd>OpenRGB<small>Optional, nur für RGB-Profile.</small></dd></div>
-      <div><dt>Download</dt><dd>Setup-Datei, ca. 2,9&nbsp;MB<small>Version 26 „Orbit 3.7“, ohne Installation auch als <a href="Orbit.zip" download>ZIP</a></small></dd></div>
+      <div><dt>Download</dt><dd>Setup-Datei, ca. 2,9&nbsp;MB<small>Orbit 3.7.1, ohne Installation auch als <a href="Orbit.zip" download>ZIP</a></small></dd></div>
     </dl>
   </div>
 </section>
@@ -725,7 +726,7 @@ footer{border-top:1px solid var(--line);padding:40px 0 48px;font-size:14px;color
         Orbit herunterladen
       </a>
     </div>
-    <p class="meta">Version 26 „Orbit 3.7“, Setup-Datei, ca. 2,9&nbsp;MB. Ohne Installation: <a href="Orbit.zip" download>ZIP-Version</a></p>
+    <p class="meta">Orbit 3.7.1, Setup-Datei, ca. 2,9&nbsp;MB. Ohne Installation: <a href="Orbit.zip" download>ZIP-Version</a></p>
   </div>
 </section>
 
