@@ -3,7 +3,7 @@
 ; also an dieselbe Stelle wie das alte "Orbit installieren.bat". Deine Einstellungen in %LOCALAPPDATA%\Orbit bleiben erhalten.
 
 #ifndef AppVer
-  #define AppVer "3.7.1"
+  #define AppVer "3.8.0"
 #endif
 #define Src "..\build\Orbit"
 
